@@ -1,13 +1,17 @@
-name: Build and Push Wisecow Docker Image
+
+name: Build and Deploy Wisecow
 
 on:
   push:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  docker:
-    runs-on: ubuntu-latest
+  build-and-deploy:
+    runs-on: [self-hosted, linux, x64]
 
     steps:
       - name: Checkout code
@@ -24,4 +28,11 @@ jobs:
         with:
           context: .
           push: true
-          tags: savitha13052000/wisecow:latest
+          tags: |
+            savitha13052000/wisecow:latest
+            savitha13052000/wisecow:${{ github.sha }}
+
+      - name: Deploy to Kubernetes
+        run: |
+          sudo kubectl set image deployment/wisecow wisecow=savitha13052000/wisecow:${GITHUB_SHA}
+          sudo kubectl rollout status deployment/wisecow --timeout=180s
